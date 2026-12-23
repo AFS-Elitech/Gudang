@@ -2,17 +2,8 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbwTRs-aMCYEl2UKcWAYyqcoXNQQVQpJqOhu43eTCli0UZvre84ymiyyxRDx5rE-UNp8/exec';
 
 (function () {
-  function ambilPin() {
-    let pin = localStorage.getItem('gudang_pin');
-    if (!pin) {
-      pin = (prompt('Masukkan PIN gudang:') || '').trim();
-      if (pin) localStorage.setItem('gudang_pin', pin);
-    }
-    return pin;
-  }
-
   async function panggil(fn, args) {
-    const pin = ambilPin();
+    const pin = await window.pinSiap; // diisi oleh splash.js
     if (!pin) throw new Error('PIN belum diisi');
     const res = await fetch(API_URL, {
       method: 'POST',
@@ -23,7 +14,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwTRs-aMCYEl2UKcWAYyqco
     if (!out.ok) {
       if (out.auth && localStorage.getItem('gudang_pin')) {
         localStorage.removeItem('gudang_pin');
-        alert('PIN salah. Muat ulang halaman untuk mengisi lagi.');
+        location.reload();
       }
       throw new Error(out.error);
     }
