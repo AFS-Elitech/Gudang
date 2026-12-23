@@ -1,5 +1,5 @@
 /* bridge.js : meniru google.script.run memakai fetch, khusus di GitHub Pages */
-const API_URL = 'TEMPEL_URL_EXEC_DI_SINI';
+const API_URL = 'https://script.google.com/macros/s/AKfycbwTRs-aMCYEl2UKcWAYyqcoXNQQVQpJqOhu43eTCli0UZvre84ymiyyxRDx5rE-UNp8/exec';
 
 (function () {
   function ambilPin() {
