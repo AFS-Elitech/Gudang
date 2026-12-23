@@ -12,10 +12,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwTRs-aMCYEl2UKcWAYyqco
     });
     const out = await res.json();
     if (!out.ok) {
-      if (out.auth && localStorage.getItem('gudang_pin')) {
-        localStorage.removeItem('gudang_pin');
-        location.reload();
-      }
+      if (out.auth) location.reload(); // PIN diganti: minta lagi
       throw new Error(out.error);
     }
     return out.data;

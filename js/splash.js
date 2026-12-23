@@ -1,5 +1,11 @@
 /* splash.js: layar pembuka, PIN, dan kubus AFS */
 (function () {
+  try { localStorage.removeItem('gudang_pin'); } catch (e) {} // bersihkan PIN versi lama
+  const MASA = 4 * 60 * 60 * 1000; // PIN berlaku 4 jam
+  let sampai = 0;
+  const sesi = () => { try { const s = JSON.parse(localStorage.getItem('gudang_sesi')); return s && s.sampai > Date.now() ? s : null; } catch (e) { return null; } };
+  const hapusSesi = () => localStorage.removeItem('gudang_sesi');
+  const simpanSesi = pin => { const s = sesi(); sampai = s && s.pin === pin ? s.sampai : Date.now() + MASA; localStorage.setItem('gudang_sesi', JSON.stringify({ pin, sampai })); };
   let tema = ''; try { tema = localStorage.getItem('tema') || ''; } catch (e) {}
   document.documentElement.dataset.theme = tema || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
@@ -79,14 +85,39 @@
     tombol.disabled = true; pesan.textContent = 'Memeriksa…';
     try {
       const out = await cek(pin);
-      if (out.ok) { localStorage.setItem('gudang_pin', pin); return buka(pin); }
-      if (out.auth) localStorage.removeItem('gudang_pin');
+      if (out.ok) { simpanSesi(pin); return buka(pin); }
+      if (out.auth) hapusSesi();
       pesan.textContent = out.auth ? 'PIN salah.' : 'Server bermasalah: ' + out.error;
     } catch (e) { pesan.textContent = 'Tidak bisa terhubung. Coba lagi.'; }
     tombol.disabled = false;
     layar.classList.add('minta');
-    input.value = pin && !pesan.textContent.startsWith('PIN') ? pin : '';
+    if (pesan.textContent.startsWith('PIN')) input.value = '';
   }
+  /* Kunci setelah 4 jam tanpa memuat ulang, supaya isian form tidak hilang */
+  let terkunci = false;
+  function cekMasa() {
+    if (terkunci || !sampai || Date.now() < sampai) return;
+    terkunci = true; hapusSesi();
+    if (window.closeScanner) closeScanner();
+    const d = document.createElement('dialog');
+    d.style.cssText = 'margin:auto;border:0;border-radius:18px;padding:22px;width:280px;text-align:center;background:var(--surface);color:var(--text)';
+    d.innerHTML = `<form><p>Sesi 4 jam habis. Masukkan PIN.</p><input type="password" inputmode="numeric" autocomplete="off" aria-label="PIN" style="width:100%;padding:12px;margin:12px 0;text-align:center"><button class="submit-btn" style="width:100%;color:#fff">Buka</button><p role="alert"></p></form>`;
+    d.oncancel = e => e.preventDefault();
+    d.querySelector('form').onsubmit = async e => {
+      e.preventDefault();
+      const pin = d.querySelector('input').value.trim(), info = d.querySelector('[role=alert]');
+      if (!pin) return;
+      info.textContent = 'Memeriksa…';
+      try {
+        const out = await cek(pin);
+        if (!out.ok) { info.textContent = out.auth ? 'PIN salah.' : 'Server bermasalah.'; return; }
+        simpanSesi(pin); terkunci = false; d.close(); d.remove();
+      } catch (x) { info.textContent = 'Tidak bisa terhubung.'; }
+    };
+    document.body.append(d); d.showModal();
+  }
+  setInterval(cekMasa, 30000);
+  document.addEventListener('visibilitychange', cekMasa);
   form.onsubmit = e => { e.preventDefault(); if (input.value.trim()) coba(input.value.trim()); };
 
   addEventListener('DOMContentLoaded', async () => {
@@ -101,7 +132,10 @@
     await tunggu(1300);
     layar.classList.add('geser');
     await tunggu(800);
-    const simpan = localStorage.getItem('gudang_pin');
-    if (simpan) coba(simpan); else layar.classList.add('minta');
+    const s = sesi();
+    if (s) return coba(s.pin); // masih dalam 4 jam
+    hapusSesi();
+    layar.classList.add('minta');
+    input.focus();
   });
 })();
