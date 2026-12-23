@@ -499,7 +499,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 #successOverlay.active>*{animation:naik .35s ease-out}
 .flash{animation:kilat .9s 3}@keyframes kilat{50%{box-shadow:0 0 0 4px var(--primary)}}
 #view-setting select{width:100%;padding:12px}
-@media (orientation:landscape) and (min-width:560px){body{padding-bottom:0;padding-left:92px}.segctl-wrap{right:auto;top:0!important;width:92px}.segctl{flex-direction:column;height:100%;justify-content:center;border-top:0;border-right:1px solid var(--border)}.seg-btn{flex:none}.dgrid{grid-template-columns:repeat(4,1fr)}}
+@media (orientation:landscape) and (min-width:560px){.dgrid{grid-template-columns:repeat(4,1fr)}}
 :root[data-theme=dark]{--bg:#0d1424;--text:#eef2fc;--text-soft:#a8b3cf;--text-faint:#7885a5;--surface:#172138;--surface-soft:#1f2b47;--border:#2b3856;--primary:#5a92ff;--primary-bg:#1d2d52;--secondary-bg:#3a2030;--success-bg:#143629;--warn-bg:#3a2d14;--danger-bg:#3d1d24;color-scheme:dark}
 :root[data-theme=dark] .field input:focus,:root[data-theme=dark] .field select:focus,:root[data-theme=dark] .field textarea:focus,:root[data-theme=dark] .autocomplete-dropdown,:root[data-theme=dark] .batch-item-controls select,:root[data-theme=dark] .batch-item-controls input,:root[data-theme=dark] .reset-btn,:root[data-theme=dark] .search-main-input,:root[data-theme=dark] #searchSuggestionBox,:root[data-theme=dark] .success-box,:root[data-theme=dark] .notif-panel{background:var(--surface)}
 .app-bar{padding-right:0!important}.app-bar>img{width:52px!important;height:52px!important}
@@ -2951,5 +2951,6 @@ pakaiTema();
   c.onkeydown = e => { if (e.key === 'Enter') c.click(); };
 });
 </script>
+<script src="js/menu.js"></script>
 </body>
 </html>
