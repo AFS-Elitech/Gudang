@@ -170,18 +170,52 @@
           lanjut(kode);
         })]));
   }
+  /* Pilih kamera utama, bukan ultrawide. Pilihan "Ganti kamera" diingat. */
+  let daftarKamera = [], idKamera = '';
+  const nomor = c => Number((c.label.match(/camera2? (\d+)/i) || [])[1] ?? 99);
+  async function cariKamera() {
+    const semua = await Html5Qrcode.getCameras();
+    const belakang = semua.filter(c => /back|rear|belakang|environment/i.test(c.label));
+    daftarKamera = (belakang.length ? belakang : semua)
+      .sort((a, b) => /wide|tele|macro/i.test(a.label) - /wide|tele|macro/i.test(b.label) || nomor(a) - nomor(b));
+    let simpan = ''; try { simpan = localStorage.getItem('kamera') || ''; } catch (e) {}
+    idKamera = daftarKamera.some(c => c.id === simpan) ? simpan : daftarKamera[0]?.id || '';
+  }
+  const ganti_ = buat('button', { id: 'gantiKamera', type: 'button', textContent: 'Ganti kamera' });
+  ganti_.style.cssText = 'margin-bottom:8px;padding:10px 20px;border-radius:99px;border:1px solid #fff6;background:transparent;color:#fff;font:600 14px system-ui';
+  hasil.after(ganti_);
+  async function nyalakan() {
+    const c = kamera = new Html5Qrcode('qrReaderBox');
+    const video = { width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] };
+    if (idKamera) video.deviceId = { exact: idKamera }; else video.facingMode = 'environment';
+    await c.start(idKamera || { facingMode: 'environment' }, { fps: 10, qrbox: { width: 250, height: 180 }, videoConstraints: video }, terbaca);
+    if (kamera !== c) return c.stop();
+    const i = daftarKamera.findIndex(k => k.id === idKamera);
+    ganti_.hidden = daftarKamera.length < 2;
+    ganti_.textContent = `Ganti kamera (${i + 1}/${daftarKamera.length})`;
+  }
+  const gagal = () => { $('scannerStatus').textContent = 'Kamera tidak bisa dibuka. Periksa izin kamera.'; };
+  ganti_.onclick = async () => {
+    const c = kamera;
+    if (!c || !c.isScanning) return;
+    ganti_.disabled = true;
+    const i = daftarKamera.findIndex(k => k.id === idKamera);
+    idKamera = daftarKamera[(i + 1) % daftarKamera.length].id;
+    try { localStorage.setItem('kamera', idKamera); } catch (e) {}
+    try { await c.stop(); c.clear(); if (kamera === c) await nyalakan(); } catch (e) { gagal(); }
+    ganti_.disabled = false;
+  };
   openScanner = async function (mode) {
     const produk = { inbound: 'ib_produk', outbound: 'ob_produk' }[mode];
     if (produk && !$(produk).value.trim()) return alert('Isi nama produk dulu');
-    if (kamera) return;
-    scanMode = mode; tahan = false; abaikan = ''; hasil.replaceChildren();
+    if ($('scannerModal').classList.contains('active')) return;
+    scanMode = mode; tahan = false; abaikan = ''; hasil.replaceChildren(); ganti_.hidden = true;
     $('scannerModal').classList.add('active');
     $('scannerStatus').textContent = 'Arahkan kamera ke barcode / QR Code';
     try {
-      const c = kamera = new Html5Qrcode('qrReaderBox');
-      await c.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 250, height: 180 } }, terbaca);
-      if (kamera !== c) await c.stop();
-    } catch (e) { $('scannerStatus').textContent = 'Kamera tidak bisa dibuka. Periksa izin kamera.'; }
+      await cariKamera().catch(() => {});
+      if ($('scannerModal').classList.contains('active')) await nyalakan();
+    } catch (e) { gagal(); }
   };
   closeScanner = function () {
     const c = kamera; kamera = null;
