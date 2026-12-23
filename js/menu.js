@@ -30,6 +30,22 @@
   #hasilScan b{display:block;font-size:24px;word-break:break-all;margin:6px 0 12px}
   #hasilScan button{padding:13px 24px;margin:4px;border-radius:14px;border:1px solid #fff6;background:transparent;color:#fff;font:700 15px system-ui}
   #hasilScan button.ya{background:var(--primary);border-color:var(--primary)}`;
+  css.textContent += `
+  body{padding-top:calc(68px + env(safe-area-inset-top))!important}
+  .app-bar{position:fixed!important;top:0;left:0;right:0;z-index:50;margin:0!important;box-sizing:border-box;padding:calc(10px + env(safe-area-inset-top)) max(14px,calc(50% - 310px)) 10px!important;background:var(--bg);border-bottom:1px solid var(--border)}
+  .app-bar>img{width:44px!important;height:44px!important}.merek{font-size:15px}
+  #tirai{position:fixed;inset:0;z-index:70;background:#0006;display:none}#tirai:has(+.buka){display:block}
+  .segctl{position:fixed!important;top:calc(66px + env(safe-area-inset-top))!important;right:max(12px,calc(50% - 310px))!important;left:auto!important;bottom:auto!important;margin:0!important;z-index:71!important;max-height:calc(100dvh - 90px);overflow:auto!important;background:var(--surface)!important}
+  .segctl .seg-btn{padding:11px 12px!important}.segctl .seg-btn img{width:22px;height:22px;opacity:1!important;filter:none}
+  :root[data-theme=dark] .segctl .seg-btn img{filter:none}
+  .notif-panel{z-index:72!important}
+  .masthead{text-align:left!important;margin:0 0 14px!important;padding:4px 2px 0!important}
+  #pageH1{font-size:22px!important;margin:8px 0 2px!important}#pageSub{font-size:13px!important;margin:0!important}
+  #page{padding-top:4px!important;padding-left:12px!important;padding-right:12px!important}
+  .view .card{padding:16px!important;border-radius:18px!important}
+  .radio-group input[type=radio]:checked+label{background:var(--primary)!important;border-color:var(--primary)!important}
+  body.ada-fab::after{height:calc(70px + env(safe-area-inset-bottom))}
+  #fab{bottom:calc(11px + env(safe-area-inset-bottom));padding:12px 22px}`;
   document.head.append(css);
   const $ = i => document.getElementById(i);
   const buat = (tag, attr = {}) => Object.assign(document.createElement(tag), attr);
@@ -43,8 +59,11 @@
   set.append(ikon('settings'), buat('span', { className: 'seg-label', textContent: 'Pengaturan' }));
   set.onclick = () => switchView('setting');
   nav.append(set); // menu baru (mis. Stok Opname) cukup ditambah di sini
-  bar.append(menu, nav);
-  menu.onclick = e => { e.stopPropagation(); nav.classList.toggle('buka'); };
+  bar.append(menu);
+  // header dan menu ditaruh langsung di body supaya tidak tertimpa isi halaman
+  const tirai = buat('div', { id: 'tirai' });
+  document.body.append(bar, tirai, nav);
+  menu.onclick = e => { e.stopPropagation(); $('notifPanel').classList.remove('active', 'open', 'show'); nav.classList.toggle('buka'); };
   document.addEventListener('click', () => nav.classList.remove('buka'));
 
   /* Daftar melayang */
