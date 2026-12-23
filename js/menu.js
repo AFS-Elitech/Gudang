@@ -61,6 +61,23 @@
   body.ada-fab::after{height:calc(50px + env(safe-area-inset-bottom))}
   #fab{bottom:calc(8px + env(safe-area-inset-bottom));padding:7px 14px;font-size:13px;gap:8px}
   #fab b{min-width:20px;padding:0 6px}`;
+  css.textContent += `
+  /* kamera tampil biasa: satu layar penuh, tanpa bingkai dan area gelap */
+  #scannerModal{background:#000!important;backdrop-filter:none!important;justify-content:flex-end!important;padding:0 0 calc(20px + env(safe-area-inset-bottom))!important}
+  #qrReaderBox{position:absolute!important;inset:0;max-width:none!important;border:0!important;border-radius:0!important;display:flex;align-items:center;justify-content:center}
+  #qrReaderBox video{width:100%!important;height:auto!important;max-height:100%}
+  #scannerStatus,#hasilScan,#gantiKamera,.scanner-close{position:relative;z-index:1}
+  #scannerStatus{margin:0 0 8px!important;padding:6px 14px;border-radius:99px;background:#000a}
+  #hasilScan:not(:empty){margin:0 0 10px;padding:12px;border-radius:18px;background:#000c}
+  #gantiKamera,.scanner-close{background:#000a!important}`;
+  css.textContent += `
+  #bingkai{position:fixed;z-index:1;pointer-events:none;--w:#fff;transition:all .1s linear;
+    background:linear-gradient(var(--w),var(--w)) 0 0/28px 4px,linear-gradient(var(--w),var(--w)) 0 0/4px 28px,
+      linear-gradient(var(--w),var(--w)) 100% 0/28px 4px,linear-gradient(var(--w),var(--w)) 100% 0/4px 28px,
+      linear-gradient(var(--w),var(--w)) 0 100%/28px 4px,linear-gradient(var(--w),var(--w)) 0 100%/4px 28px,
+      linear-gradient(var(--w),var(--w)) 100% 100%/28px 4px,linear-gradient(var(--w),var(--w)) 100% 100%/4px 28px;
+    background-repeat:no-repeat}
+  #bingkai[hidden]{display:none}#bingkai.jadi{--w:#35d07f}`;
   /* Menu dropdown */
   const bar = document.querySelector('.app-bar'), nav = $('segctl');
   $('setBtn').remove();
@@ -150,12 +167,14 @@
   }
   function lanjut(kode) {
     abaikan = kode; sampai = Date.now() + 2500; tahan = false; hasil.replaceChildren();
+    $('bingkai').hidden = true; $('bingkai').classList.remove('jadi');
     $('scannerStatus').textContent = 'Arahkan kamera ke barcode berikutnya';
   }
   function terbaca(kode) {
     kode = kode.trim();
     if (tahan || (kode === abaikan && Date.now() < sampai)) return;
     tahan = true; navigator.vibrate?.(80);
+    $('bingkai').classList.add('jadi');
     const ganda = sudahAda(kode);
     $('scannerStatus').textContent = ganda ? 'Nomor sama, ditolak' : 'Periksa nomor seri';
     const tombol = (teks, cls, aksi) => buat('button', { textContent: teks, className: cls, onclick: aksi });
@@ -188,7 +207,8 @@
     const c = kamera = new Html5Qrcode('qrReaderBox');
     const video = { width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] };
     if (idKamera) video.deviceId = { exact: idKamera }; else video.facingMode = 'environment';
-    await c.start(idKamera || { facingMode: 'environment' }, { fps: 10, qrbox: { width: 250, height: 180 }, videoConstraints: video }, terbaca);
+    await c.start(idKamera || { facingMode: 'environment' }, { fps: 10, videoConstraints: video }, cadangan);
+    cariBingkai(c);
     if (kamera !== c) return c.stop();
     const i = daftarKamera.findIndex(k => k.id === idKamera);
     ganti_.hidden = daftarKamera.length < 2;
@@ -205,6 +225,55 @@
     try { await c.stop(); c.clear(); if (kamera === c) await nyalakan(); } catch (e) { gagal(); }
     ganti_.disabled = false;
   };
+  /* Bingkai sudut mengikuti barcode yang ditemukan, lalu baru dianggap berhasil */
+  const bingkai = buat('div', { id: 'bingkai', hidden: true });
+  $('scannerModal').append(bingkai);
+  function tampilBingkai(x, y, w, t) {
+    Object.assign(bingkai.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: t + 'px' });
+    bingkai.hidden = false;
+    $('scannerStatus').textContent = 'Barcode ditemukan, tahan sebentar';
+  }
+  async function cariBingkai(c) {
+    if (!window.BarcodeDetector) return;
+    const detektor = new BarcodeDetector();
+    let calon = '', mulai = 0, terlihat = 0;
+    while (kamera === c) {
+      await new Promise(r => setTimeout(r, 100));
+      const v = document.querySelector('#qrReaderBox video');
+      if (tahan || !v || !v.videoWidth) continue;
+      const temu = (await detektor.detect(v).catch(() => []))[0];
+      if (kamera !== c || tahan) continue;
+      const kini = Date.now();
+      if (!temu || (temu.rawValue === abaikan && kini < sampai)) {
+        if (kini - terlihat > 400) { bingkai.hidden = true; calon = ''; }
+        continue;
+      }
+      // ubah koordinat video menjadi koordinat layar
+      const r = v.getBoundingClientRect(), s = Math.min(r.width / v.videoWidth, r.height / v.videoHeight), b = temu.boundingBox;
+      const dx = r.left + (r.width - v.videoWidth * s) / 2, dy = r.top + (r.height - v.videoHeight * s) / 2;
+      tampilBingkai(dx + b.x * s - 10, dy + b.y * s - 10, b.width * s + 20, b.height * s + 20);
+      terlihat = kini;
+      if (temu.rawValue !== calon) { calon = temu.rawValue; mulai = kini; }
+      else if (kini - mulai >= 600) terbaca(calon);
+    }
+  }
+  /* Pembaca bawaan pustaka: dipakai bila HP tidak bisa memberi posisi barcode */
+  let menunggu = false;
+  function cadangan(kode) {
+    const c = kamera;
+    if (menunggu || tahan || (kode === abaikan && Date.now() < sampai)) return;
+    menunggu = true;
+    setTimeout(() => {
+      if (kamera === c && !tahan) {
+        if (bingkai.hidden) {
+          const w = Math.min(innerWidth * .7, 300);
+          tampilBingkai((innerWidth - w) / 2, (innerHeight - w * .6) / 2, w, w * .6);
+          setTimeout(() => { if (kamera === c) terbaca(kode); }, 500);
+        } else terbaca(kode);
+      }
+      menunggu = false;
+    }, window.BarcodeDetector ? 1200 : 0);
+  }
   openScanner = async function (mode) {
     const produk = { inbound: 'ib_produk', outbound: 'ob_produk' }[mode];
     if (produk && !$(produk).value.trim()) return alert('Isi nama produk dulu');
@@ -220,6 +289,7 @@
   closeScanner = function () {
     const c = kamera; kamera = null;
     $('scannerModal').classList.remove('active'); hasil.replaceChildren();
+    $('bingkai').hidden = true; $('bingkai').classList.remove('jadi');
     if (c && c.isScanning) c.stop().then(() => c.clear()).catch(() => {});
   };
 })();
