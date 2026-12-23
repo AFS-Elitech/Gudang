@@ -50,6 +50,17 @@
   const $ = i => document.getElementById(i);
   const buat = (tag, attr = {}) => Object.assign(document.createElement(tag), attr);
 
+  css.textContent += `
+  body{padding-top:calc(52px + env(safe-area-inset-top))!important}
+  .app-bar{gap:8px!important;padding-top:calc(6px + env(safe-area-inset-top))!important;padding-bottom:6px!important}
+  .app-bar>img{width:34px!important;height:34px!important}.merek{font-size:13px;line-height:1.15}
+  .app-bar .notif-bell,#menuBtn{width:38px!important;height:38px!important;border-radius:11px!important;font-size:19px}
+  .app-bar .notif-bell img{width:20px;height:20px}
+  .segctl,.notif-panel{top:calc(56px + env(safe-area-inset-top))!important}
+  body.ada-fab{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}
+  body.ada-fab::after{height:calc(50px + env(safe-area-inset-bottom))}
+  #fab{bottom:calc(8px + env(safe-area-inset-bottom));padding:7px 14px;font-size:13px;gap:8px}
+  #fab b{min-width:20px;padding:0 6px}`;
   /* Menu dropdown */
   const bar = document.querySelector('.app-bar'), nav = $('segctl');
   $('setBtn').remove();
