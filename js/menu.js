@@ -1,0 +1,161 @@
+/* menu.js: menu dropdown, daftar melayang, ikon seragam, scanner dengan konfirmasi */
+(function () {
+  const css = document.createElement('style');
+  css.textContent = `
+  body{padding:0 0 24px!important}
+  body.ada-fab{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+  .app-bar{position:relative}
+  #menuBtn{width:44px;height:44px;flex:none;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:22px;cursor:pointer}
+  .segctl-wrap{display:contents!important}
+  .segctl{position:absolute!important;right:0;top:100%;margin-top:8px;z-index:70;width:220px!important;height:auto!important;flex-direction:column!important;justify-content:flex-start!important;border:1px solid var(--border)!important;border-radius:16px!important;padding:6px!important;box-shadow:0 12px 32px #0004}
+  .segctl:not(.buka){display:none!important}
+  .segctl .seg-btn{flex:none!important;flex-direction:row!important;justify-content:flex-start;gap:12px;width:100%;padding:12px!important;border-radius:10px}
+  .segctl .seg-btn .seg-label{font-size:14px}
+  .segctl .seg-btn.active{background:var(--primary-bg)!important}
+  #fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:55;display:none;align-items:center;gap:10px;padding:14px 22px;border:0;border-radius:99px;background:var(--primary);color:#fff;font:700 15px system-ui;box-shadow:0 8px 24px #0004;white-space:nowrap;cursor:pointer}
+  body.ada-fab #fab{display:flex}
+  body.ada-fab::after{content:'';position:fixed;left:0;right:0;bottom:0;height:calc(82px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--border);z-index:54}
+  #fab b{background:#fff;color:var(--primary);border-radius:99px;min-width:26px;padding:2px 8px}
+  .sheet{position:fixed;inset:0;z-index:60;background:#0007;display:flex;align-items:flex-end;justify-content:center}
+  .sheet[hidden]{display:none}
+  .sheet>div{width:100%;max-width:620px;max-height:85vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:12px 14px 24px;animation:naik .25s}
+  .tutupSheet{display:block;margin:0 0 8px auto;background:none;border:0;color:var(--primary);font:700 14px system-ui;cursor:pointer}
+  img.ic-s{width:1.15em;height:1.15em;min-width:16px;min-height:16px;vertical-align:middle;flex:none}
+  :root[data-theme=dark] img.ic-s{filter:brightness(0) invert(1)}
+  .scan-btn,.submit-btn,.submit-btn.outbound,.submit-btn.inbound{background:var(--primary)!important;border-radius:14px!important}
+  .scan-btn img,.submit-btn img{filter:brightness(0) invert(1)!important}
+  .scan-btn img{width:22px;height:22px}
+  .pasang-scan{position:relative}.pasang-scan input{padding-right:54px!important}
+  #hasilScan{width:min(320px,90vw);margin-top:14px;text-align:center;color:#fff}
+  #hasilScan b{display:block;font-size:24px;word-break:break-all;margin:6px 0 12px}
+  #hasilScan button{padding:13px 24px;margin:4px;border-radius:14px;border:1px solid #fff6;background:transparent;color:#fff;font:700 15px system-ui}
+  #hasilScan button.ya{background:var(--primary);border-color:var(--primary)}`;
+  document.head.append(css);
+  const $ = i => document.getElementById(i);
+  const buat = (tag, attr = {}) => Object.assign(document.createElement(tag), attr);
+
+  /* Menu dropdown */
+  const bar = document.querySelector('.app-bar'), nav = $('segctl');
+  $('setBtn').remove();
+  const menu = buat('button', { id: 'menuBtn', textContent: '☰', ariaLabel: 'Menu' });
+  const set = buat('button', { className: 'seg-btn' });
+  set.dataset.view = 'setting';
+  set.append(ikon('settings'), buat('span', { className: 'seg-label', textContent: 'Pengaturan' }));
+  set.onclick = () => switchView('setting');
+  nav.append(set); // menu baru (mis. Stok Opname) cukup ditambah di sini
+  bar.append(menu, nav);
+  menu.onclick = e => { e.stopPropagation(); nav.classList.toggle('buka'); };
+  document.addEventListener('click', () => nav.classList.remove('buka'));
+
+  /* Daftar melayang */
+  const fab = buat('button', { id: 'fab' });
+  document.body.append(fab);
+  const panel = {};
+  function lembar(view, judul, angka, isi) {
+    const s = buat('div', { className: 'sheet', hidden: true }), kotak = buat('div');
+    const x = buat('button', { className: 'tutupSheet', textContent: 'Tutup', onclick: () => s.hidden = true });
+    kotak.append(x, ...isi); s.append(kotak); document.body.append(s);
+    s.addEventListener('click', e => { if (e.target === s || e.target.closest('.li')) s.hidden = true; });
+    panel[view] = { s, judul, angka };
+    new MutationObserver(tampilFab).observe(angka, { childList: true, characterData: true, subtree: true });
+  }
+  function tampilFab() {
+    const p = panel[currentMode];
+    document.body.classList.toggle('ada-fab', !!p);
+    if (p) fab.replaceChildren(p.judul, buat('b', { textContent: p.angka.textContent }));
+  }
+  [['inbound', 'Daftar barang', 'listMasuk'], ['outbound', 'Daftar barang', 'listKeluar'], ['servis', 'Service aktif']].forEach(([v, judul, riwayat]) => {
+    const view = $('view-' + v);
+    const kartu = v === 'servis' ? $('servisAktifList').closest('.card') : view.querySelector('.workspace-side');
+    const isi = [kartu];
+    if (riwayat) isi.push($(riwayat).previousElementSibling, $(riwayat));
+    lembar(v, judul, kartu.querySelector('.card-count'), isi);
+  });
+  fab.onclick = () => panel[currentMode].s.hidden = false;
+  const tutupSemua = () => Object.values(panel).forEach(p => p.s.hidden = true);
+  const pindah = switchView;
+  switchView = function (...a) { tutupSemua(); nav.classList.remove('buka'); pindah(...a); tampilFab(); };
+  const sukses = showSuccess;
+  showSuccess = function (...a) { tutupSemua(); sukses(...a); };
+
+  /* Ikon seragam dari assets/ */
+  const PETA = { box: 'total-barang', flask: 'service', 'tray-in': 'masuk', 'tray-out': 'keluar', search: 'cari', trash: 'hapus', x: 'hapus', bell: 'notifikasi', check: 'berhasil', 'check-circle': 'berhasil', 'arrow-return': 'kembali' };
+  function ganti(root) {
+    root.querySelectorAll('svg use').forEach(u => {
+      const id = (u.getAttribute('href') || '').slice(4);
+      const n = id === 'camera' && u.closest('.scan-btn') ? 'scan' : PETA[id]; // kamera foto tetap ikon kamera
+      if (!n) return;
+      const img = buat('img', { src: `assets/${n}.svg`, alt: '', className: 'ic-s' });
+      u.closest('svg').replaceWith(img);
+    });
+  }
+
+  /* Tombol scan service sama dengan menu lain */
+  document.querySelector('#view-servis [onclick="openScanner(\'servis\')"]').remove();
+  const sn = $('svs_noseri'), bungkus = buat('div', { className: 'pasang-scan' });
+  sn.before(bungkus); bungkus.append(sn);
+  const tombolScan = buat('button', { type: 'button', className: 'scan-btn', ariaLabel: 'Scan', onclick: () => openScanner('servis') });
+  tombolScan.innerHTML = '<svg class="icon"><use href="#ic-camera"/></svg>';
+  bungkus.append(tombolScan);
+  ganti(document.body);
+  new MutationObserver(() => ganti(document.body)).observe(document.body, { childList: true, subtree: true });
+
+  /* Scanner: satu scan, tampil nomor, Confirm, lanjut. Nomor sama ditolak. */
+  let kamera, tahan = false, abaikan = '', sampai = 0, servis = [];
+  const render = renderServisAktif;
+  renderServisAktif = list => { servis = list || []; render(list); };
+  const hasil = buat('div', { id: 'hasilScan' });
+  $('scannerStatus').after(hasil);
+  const kecil = t => String(t || '').trim().toLowerCase();
+
+  function sudahAda(kode) {
+    const k = kecil(kode);
+    if (scanMode === 'inbound') {
+      const produk = kecil($('ib_produk').value);
+      return inboundBatchCart.some(i => kecil(i.noSeri) === k) ||
+        allStockData.some(d => kecil(d.seri) === k && kecil(d.nama) === produk && d.status === 'Ready');
+    }
+    if (scanMode === 'outbound') return outboundBatchCart.some(i => kecil(i.noSeri) === k);
+    return servis.some(i => kecil(i.noSeri || i.seri) === k);
+  }
+  function lanjut(kode) {
+    abaikan = kode; sampai = Date.now() + 2500; tahan = false; hasil.replaceChildren();
+    $('scannerStatus').textContent = 'Arahkan kamera ke barcode berikutnya';
+  }
+  function terbaca(kode) {
+    kode = kode.trim();
+    if (tahan || (kode === abaikan && Date.now() < sampai)) return;
+    tahan = true; navigator.vibrate?.(80);
+    const ganda = sudahAda(kode);
+    $('scannerStatus').textContent = ganda ? 'Nomor sama, ditolak' : 'Periksa nomor seri';
+    const tombol = (teks, cls, aksi) => buat('button', { textContent: teks, className: cls, onclick: aksi });
+    hasil.replaceChildren(buat('b', { textContent: kode }), ...(ganda
+      ? [tombol('Lanjut scan', 'ya', () => lanjut(kode))]
+      : [tombol('Ulang', '', () => lanjut(kode)), tombol('Confirm', 'ya', () => {
+          if (scanMode === 'servis') {
+            sn.value = kode; ['input', 'change', 'blur'].forEach(n => sn.dispatchEvent(new Event(n)));
+            return closeScanner();
+          }
+          (scanMode === 'inbound' ? addSerialToInboundBatch : addSerialToOutboundBatch)(kode);
+          lanjut(kode);
+        })]));
+  }
+  openScanner = async function (mode) {
+    const produk = { inbound: 'ib_produk', outbound: 'ob_produk' }[mode];
+    if (produk && !$(produk).value.trim()) return alert('Isi nama produk dulu');
+    if (kamera) return;
+    scanMode = mode; tahan = false; abaikan = ''; hasil.replaceChildren();
+    $('scannerModal').classList.add('active');
+    $('scannerStatus').textContent = 'Arahkan kamera ke barcode / QR Code';
+    try {
+      const c = kamera = new Html5Qrcode('qrReaderBox');
+      await c.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 250, height: 180 } }, terbaca);
+      if (kamera !== c) await c.stop();
+    } catch (e) { $('scannerStatus').textContent = 'Kamera tidak bisa dibuka. Periksa izin kamera.'; }
+  };
+  closeScanner = function () {
+    const c = kamera; kamera = null;
+    $('scannerModal').classList.remove('active'); hasil.replaceChildren();
+    if (c && c.isScanning) c.stop().then(() => c.clear()).catch(() => {});
+  };
+})();

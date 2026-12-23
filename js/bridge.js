@@ -34,17 +34,4 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbwTRs-aMCYEl2UKcWAYyqco
   });
 
   window.google = { script: { get run() { return runner({}); }, host: { close() {} } } };
-
-  // kamera membaca kode yang sama berkali-kali: abaikan ulangan dalam 3 detik
-  document.addEventListener('DOMContentLoaded', () => {
-    const asli = window.handleScannedCode;
-    let terakhir = '', waktu = 0;
-    window.handleScannedCode = kode => {
-      if (kode === terakhir && Date.now() - waktu < 3000) { waktu = Date.now(); return; }
-      terakhir = kode;
-      if (navigator.vibrate) navigator.vibrate(80);
-      asli(kode);
-      waktu = Date.now();
-    };
-  });
 })();
