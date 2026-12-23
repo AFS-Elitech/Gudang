@@ -502,9 +502,15 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 @media (orientation:landscape) and (min-width:560px){body{padding-bottom:0;padding-left:92px}.segctl-wrap{right:auto;top:0!important;width:92px}.segctl{flex-direction:column;height:100%;justify-content:center;border-top:0;border-right:1px solid var(--border)}.seg-btn{flex:none}.dgrid{grid-template-columns:repeat(4,1fr)}}
 :root[data-theme=dark]{--bg:#0d1424;--text:#eef2fc;--text-soft:#a8b3cf;--text-faint:#7885a5;--surface:#172138;--surface-soft:#1f2b47;--border:#2b3856;--primary:#5a92ff;--primary-bg:#1d2d52;--secondary-bg:#3a2030;--success-bg:#143629;--warn-bg:#3a2d14;--danger-bg:#3d1d24;color-scheme:dark}
 :root[data-theme=dark] .field input:focus,:root[data-theme=dark] .field select:focus,:root[data-theme=dark] .field textarea:focus,:root[data-theme=dark] .autocomplete-dropdown,:root[data-theme=dark] .batch-item-controls select,:root[data-theme=dark] .batch-item-controls input,:root[data-theme=dark] .reset-btn,:root[data-theme=dark] .search-main-input,:root[data-theme=dark] #searchSuggestionBox,:root[data-theme=dark] .success-box,:root[data-theme=dark] .notif-panel{background:var(--surface)}
+.app-bar{padding-right:0!important}.app-bar>img{width:52px!important;height:52px!important}
+.merek{font-weight:800;font-size:17px;line-height:1.2;text-align:left;margin-right:auto}
+.app-bar .notif-bell,#setBtn{position:relative!important;inset:auto!important;width:44px;height:44px;flex:none;display:grid;place-items:center;margin:0!important;padding:0;border-radius:14px;background:var(--surface);border:1px solid var(--border);box-shadow:none}
+.app-bar .notif-bell img,#setBtn img{width:24px;height:24px}
+.segctl{gap:0!important;box-sizing:border-box;overflow:hidden}.segctl .seg-btn{flex:1 1 0!important;min-width:0!important;padding:4px 0!important}
 </style>
 </head>
 <body>
+<script src="js/splash.js"></script>
 
 <!-- ============================================================
      FLAT ICON SPRITE (no emoji anywhere in the UI)
@@ -540,9 +546,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   <symbol id="ic-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1112 0c0 5 1.5 6.5 2 7H4c.5-.5 2-2 2-7z"/><path d="M9.5 19a2.5 2.5 0 005 0"/></symbol>
 </svg>
 
-<button class="notif-bell" id="notifBellBtn" onclick="toggleNotifPanel()" aria-label="Notifikasi Outbound"><img data-ikon="notifikasi" src="assets/notifikasi.svg" alt="">
-  <span class="notif-badge" id="notifBadge">0</span>
-</button>
+
 <div class="notif-panel" id="notifPanel">
   <div class="notif-panel-head">
     <span>Notifikasi Outbound</span>
@@ -557,7 +561,9 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 
   <!-- MASTHEAD (not fixed, scrolls with page) -->
   <div class="masthead">
-    <div class="app-bar"><img data-ikon="logo" src="assets/logo.svg" alt=""><button id="setBtn" aria-label="Pengaturan" onclick="switchView('setting')"><img data-ikon="settings" src="assets/settings.svg" alt=""></button></div>
+    <div class="app-bar"><img data-ikon="logo" src="assets/logo.svg" alt=""><span class="merek">Aftersales<br>Warehouse</span><button class="notif-bell" id="notifBellBtn" onclick="toggleNotifPanel()" aria-label="Notifikasi Outbound"><img data-ikon="notifikasi" src="assets/notifikasi.svg" alt="">
+  <span class="notif-badge" id="notifBadge">0</span>
+</button><button id="setBtn" aria-label="Pengaturan" onclick="switchView('setting')"><img data-ikon="settings" src="assets/settings.svg" alt=""></button></div>
     <h1 id="pageH1">After Sales</h1>
     <p id="pageSub">Kelola barang masuk, barang keluar, dan pencarian stok.</p>
   </div>
@@ -566,7 +572,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   <div class="segctl-wrap">
     <nav class="segctl" id="segctl">
       <div class="segctl-indicator" id="segIndicator"></div>
-      <button class="seg-btn active" data-view="beranda" onclick="switchView('beranda')"><img data-ikon="dashboard" src="assets/dashboard.svg" alt=""><span class="seg-label">Dashboard</span></button>
+      <button class="seg-btn active" data-view="beranda" onclick="switchView('beranda')"><img data-ikon="dasboard" src="assets/dasboard.svg" alt=""><span class="seg-label">Dashboard</span></button>
 <button class="seg-btn" data-view="cari" onclick="switchView('cari')"><img data-ikon="cari" src="assets/cari.svg" alt=""><span class="seg-label">Pencarian</span></button>
 <button class="seg-btn" data-view="servis" onclick="switchView('servis')"><img data-ikon="service" src="assets/service.svg" alt=""><span class="seg-label">Service</span></button>
 <button class="seg-btn" data-view="inbound" onclick="switchView('inbound')"><img data-ikon="masuk" src="assets/masuk.svg" alt=""><span class="seg-label">Masuk</span></button>
@@ -2842,7 +2848,7 @@ async function warnaiSatu(i) {
   if (document.documentElement.dataset.theme !== 'dark' || n === 'berhasil') return;
   try {
     svgCache[n] ||= fetch(ICON(n)).then(r => { if (!r.ok) throw 0; return r.text(); });
-    const s = (await svgCache[n]).replace(/#26519e/gi, '#ffffff').replace(/#dce9f7/gi, '#5b6f9e');
+    const s = (await svgCache[n]).replace('<svg ', '<svg fill="#fff" ');
     if (document.documentElement.dataset.theme === 'dark') i.src = 'data:image/svg+xml,' + encodeURIComponent(s);
   } catch (e) {}
 }
